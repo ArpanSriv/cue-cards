@@ -14,13 +14,19 @@
   --text: #dce4f0;
   --text-dim: #7a8599;
   --border: #2d3a50;
-  --hdr: #1c2333;
+  --hdr: #1a1a2e;
   --hdr-text: #ffffff;
-  --continued: #c0392b;
-  /* These are set dynamically by JS so they apply in both screen & print */
+  --continued: #e63946;
+  /* Set dynamically by JS so the card font applies on screen AND in print */
   --card-font: Arial, sans-serif;
   --card-size: 10pt;
 }
+
+/* ── Real printed geometry (matches ref_python.py) ──
+   A4 landscape 297×210mm → four 148.5×105mm quadrants.
+   Each card sits 6mm inside its quadrant → 136.5×93mm.
+   Header 10mm, body padding 4mm → text box 128.5×75mm. */
+
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
 
@@ -29,10 +35,7 @@ body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); co
   background: var(--surface);
   border-bottom: 1px solid var(--border);
   padding: 9px 18px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
   position: sticky; top: 0; z-index: 100;
   box-shadow: 0 2px 8px rgba(0,0,0,0.4);
 }
@@ -54,7 +57,7 @@ button:active { transform: scale(.97); }
 .btn-r { background: var(--accent); color: #fff; border: 1px solid #b04455; }
 .btn-r:hover { opacity: .85; }
 .btn-p { background: #1e6e45; color: #fff; font-size: 13px; padding: 6px 15px; }
-.btn-p:hover { background: #28924; }
+.btn-p:hover { background: #248c4f; }
 #statsTxt { font-size: 11px; color: var(--text-dim); }
 
 /* ── DROP ZONE ── */
@@ -64,15 +67,12 @@ button:active { transform: scale(.97); }
   padding: 12px 16px; text-align: center; font-size: 12px; color: var(--text-dim);
   cursor: pointer; transition: all .2s;
 }
-.drop-zone:hover, .drop-zone.drag-over {
-  border-color: var(--accent); color: var(--text); background: rgba(224,92,111,.06);
-}
+.drop-zone:hover, .drop-zone.drag-over { border-color: var(--accent); color: var(--text); background: rgba(224,92,111,.06); }
 .drop-zone strong { color: #4f9cff; }
 
 /* ── EDITOR WRAP ── */
-.editor-wrap { padding: 14px 18px 48px; max-width: 1300px; margin: 0 auto; }
+.editor-wrap { padding: 14px 18px 48px; margin: 0 auto; overflow-x: auto; }
 
-/* Page group label */
 .pg-label {
   font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-dim);
   margin: 22px 0 8px; padding-bottom: 3px; border-bottom: 1px solid var(--border);
@@ -80,17 +80,24 @@ button:active { transform: scale(.97); }
 }
 .pg-badge { background: var(--accent); color: #fff; border-radius: 3px; padding: 1px 5px; font-size: 9px; }
 
-/* Card row – 2 per row */
-.cards-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+/* ── Card grid (screen) — true printed card size: 136.5×93mm, 12mm gutter ── */
+.cards-row {
+  display: grid;
+  grid-template-columns: repeat(2, 136.5mm);
+  grid-auto-rows: 93mm;
+  gap: 12mm;
+  justify-content: center;
+}
 
-/* ── CARD (EDITOR) ── */
+/* ── CARD — exact scale model of the printed card ── */
 .card-wrap {
-  background: #f9f8f5;
-  border: 1px solid #d0ccc4;
-  border-radius: 5px;
+  background: #fffef8;
+  border: 0.5px dashed #aaaaaa;
+  border-radius: 0;
   overflow: hidden;
   display: flex; flex-direction: column;
-  aspect-ratio: 148.5 / 105;
+  width: 100%; height: 100%;
+  min-width: 0;
   box-shadow: 0 2px 6px rgba(0,0,0,.22);
   position: relative;
 }
@@ -98,214 +105,129 @@ button:active { transform: scale(.97); }
   background: rgba(255,255,255,.04); border: 1px dashed var(--border);
   box-shadow: none; opacity: .45;
 }
+.card-wrap.overflow { outline: 2px solid #e63946; outline-offset: -2px; }
 
-/* Dark header bar */
+/* Dark header bar — 10mm tall */
 .card-hdr {
   background: var(--hdr);
-  padding: 0 0 0 10px;
-  display: flex; align-items: stretch;
+  padding: 0 0 0 4mm;
+  display: flex; align-items: center;
   flex-shrink: 0;
-  min-height: 30px;
+  height: 10mm;
 }
 .card-title-input {
-  flex: 1; background: transparent; border: none; outline: none;
-  color: var(--hdr-text); font-size: 11px; font-weight: 700;
-  text-transform: uppercase; letter-spacing: .5px;
-  padding: 6px 0;
+  flex: 1; min-width: 0; background: transparent; border: none; outline: none;
+  color: var(--hdr-text); font-size: 7.5pt; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .5px; padding: 0;
 }
 .card-title-input::placeholder { color: rgba(255,255,255,.3); font-weight: 400; text-transform: none; }
 .card-num-badge {
-  background: rgba(0,0,0,.25); color: rgba(255,255,255,.75);
-  font-size: 10px; font-weight: 600; padding: 0 10px;
-  display: flex; align-items: center; flex-shrink: 0; white-space: nowrap;
-  border-left: 1px solid rgba(255,255,255,.1);
+  color: rgba(255,255,255,.85); font-size: 7pt; font-weight: 600;
+  padding: 0 4mm 0 8px; display: flex; align-items: center; flex-shrink: 0; white-space: nowrap;
 }
-/* Action buttons in header */
-.card-acts { display: flex; align-items: center; gap: 0; }
+.card-acts { display: flex; align-items: stretch; height: 100%; }
 .c-btn {
   background: transparent; border: none; border-left: 1px solid rgba(255,255,255,.1);
   color: rgba(255,255,255,.55); font-size: 10px; cursor: pointer;
-  padding: 0 7px; height: 100%; display: flex; align-items: center;
-  transition: background .1s, color .1s;
+  padding: 0 7px; display: flex; align-items: center; transition: background .1s, color .1s;
 }
 .c-btn:hover { background: rgba(255,255,255,.12); color: #fff; }
 .c-btn.del:hover { background: rgba(200,40,40,.5); color: #fff; }
+.c-btn.cont-toggle.on { color: #e63946; background: rgba(230,57,70,.18); }
 
-/* Body textarea */
-.card-ta {
-  flex: 1; width: 100%; border: none; outline: none;
-  padding: 9px 12px; resize: none;
-  background: transparent; color: #1a1a1a; line-height: 1.5;
-  overflow: auto;
+/* Body area — fills card below header; both editor textarea and print div live here */
+.card-body { flex: 1; position: relative; min-height: 0; overflow: hidden; }
+.card-ta, .card-print {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  padding: 4mm;
+  font-family: var(--card-font); font-size: var(--card-size); line-height: 1.4;
+  color: #1a1a1a; background: transparent;
+  white-space: pre-wrap; overflow-wrap: break-word; word-break: break-word;
 }
+.card-ta { border: none; outline: none; resize: none; overflow: auto; }
+.card-print { display: none; overflow: hidden; pointer-events: none; }
 
-/* Continued footer */
-.card-foot {
-  display: flex; align-items: center; justify-content: flex-end;
-  padding: 3px 10px; flex-shrink: 0; gap: 6px;
-  border-top: 1px solid #ebe8e2; background: #f4f2ee;
-}
-.foot-toggle {
-  font-size: 9.5px; color: #aaa; cursor: pointer; user-select: none;
-  display: flex; align-items: center; gap: 4px;
-}
-.foot-toggle input { margin: 0; cursor: pointer; }
-.foot-cont {
-  font-size: 10px; color: var(--continued); font-style: italic; font-weight: 600;
+/* "continued" marker — shown in its true printed position on screen & print */
+.cont-flag {
+  position: absolute; bottom: 4mm; right: 4mm;
+  font-size: 6pt; color: var(--continued);
+  font-style: italic; font-weight: 700; pointer-events: none;
 }
 
-/* ── EMPTY STATE ── */
+/* ── EMPTY STATE / TOAST ── */
 .empty-state { text-align: center; padding: 80px 20px; color: var(--text-dim); font-size: 14px; }
-
-/* ── TOAST ── */
 .toast {
   position: fixed; bottom: 22px; right: 22px; z-index: 9999;
-  background: #1e6e45; color: white;
-  padding: 9px 16px; border-radius: 6px; font-size: 12px; font-weight: 600;
-  opacity: 0; transform: translateY(6px);
-  transition: opacity .25s, transform .25s;
-  pointer-events: none;
+  background: #1e6e45; color: white; padding: 9px 16px; border-radius: 6px;
+  font-size: 12px; font-weight: 600; opacity: 0; transform: translateY(6px);
+  transition: opacity .25s, transform .25s; pointer-events: none;
 }
 .toast.warn { background: #8a4800; }
 .toast.show { opacity: 1; transform: translateY(0); }
 
-/* ════════════════ PRINT STYLES ════════════════ */
-@media print {
-  @page { size: A4 landscape; margin: 5mm; }
-  * { -webkit-print-color-adjust: exact !important; color-adjust: exact !important; }
+/* Off-screen text measurer (used for auto-flow) */
+#measure {
+  position: absolute; left: -99999px; top: 0; visibility: hidden;
+  white-space: pre-wrap; overflow-wrap: break-word; word-break: break-word;
+  line-height: 1.4; padding: 0; border: 0;
+}
 
+/* ════════════════ PRINT ════════════════ */
+@media print {
+  @page { size: A4 landscape; margin: 0; }
+  * { -webkit-print-color-adjust: exact !important; color-adjust: exact !important; }
   body { background: white !important; }
 
-  /* Hide everything editor-related */
-  .toolbar, .drop-zone, .pg-label, .card-acts,
-  .card-foot, .empty-state { display: none !important; }
+  .toolbar, .drop-zone, .pg-label, .card-acts, .empty-state { display: none !important; }
+  .editor-wrap { padding: 0 !important; margin: 0 !important; overflow: visible !important; }
 
-  .editor-wrap { padding: 0 !important; margin: 0 !important; max-width: none !important; }
-
-  /* ── Print page group: 2×2 grid ──
-     Each cell is exactly CARD_W × CARD_H (half the page).
-     The visible card sits 6mm inside each cell edge (MARGIN=6mm from ref_python.py),
-     so the cut guides at 50% run through the 12mm gap between adjacent card borders. */
+  /* Full-bleed A4: four exact 148.5×105mm quadrants */
   .cards-row {
     display: grid !important;
-    grid-template-columns: 1fr 1fr !important;
-    grid-template-rows: 1fr 1fr !important;
+    grid-template-columns: 148.5mm 148.5mm !important;
+    grid-template-rows: 105mm 105mm !important;
     gap: 0 !important;
-    height: calc(210mm - 10mm) !important; /* A4 landscape minus @page margins */
-    width: 100% !important;
+    width: 297mm !important;
+    height: 210mm !important;
     position: relative !important;
+    overflow: hidden !important;
     page-break-after: always !important;
     break-after: page !important;
     margin: 0 !important;
   }
   .cards-row:last-child { page-break-after: avoid !important; break-after: avoid !important; }
 
-  /* ── Print card: 6mm inset from cell edge (MARGIN from Python script) ── */
+  /* 6mm inset → printed card is exactly 136.5×93mm.
+     width/height auto so the card stretches to fill the cell MINUS its margins
+     (setting width:100% would add margins on top and overflow the quadrant). */
   .card-wrap {
-    aspect-ratio: unset !important;
-    margin: 6mm !important;          /* 6mm gap each side → 12mm between adjacent cards */
-    border: 0.5px dashed #aaaaaa !important;  /* matches Python: lineWidth 0.5, dash 3-3, C_DASH */
+    width: auto !important;
+    height: auto !important;
+    margin: 6mm !important;
+    min-width: 0 !important;
+    border: 0.5px dashed #aaaaaa !important;
     border-radius: 0 !important;
     box-shadow: none !important;
-    display: flex !important;
-    flex-direction: column !important;
-    position: relative !important;
-    overflow: hidden !important;
-    background: #fffef8 !important;  /* C_CARD_BG from Python script */
-  }
-  .card-wrap.card-empty {
-    border: 0.5px dashed #cccccc !important;
     background: #fffef8 !important;
-    opacity: 1 !important;
-  }
-
-  /* Print dark header — 10mm tall (HEADER_H from Python script) */
-  .card-hdr {
-    background: #1a1a2e !important;  /* C_BG_HEADER from Python script */
-    min-height: 10mm !important;
-    padding: 0 4mm !important;       /* PADDING = 4mm */
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    -webkit-print-color-adjust: exact !important;
-  }
-  .card-title-input {
-    font-size: 7.5pt !important;
-    font-weight: 700 !important;
-    padding: 0 !important;
-    pointer-events: none !important;
-    color: white !important;
-  }
-  .card-num-badge {
-    font-size: 7pt !important;       /* matches Python: FONT_BOLD 7 for badge */
-    background: none !important;
-    border: none !important;
-    color: rgba(255,255,255,.85) !important;
-    padding: 0 !important;
-    white-space: nowrap !important;
-    flex-shrink: 0 !important;
-  }
-
-  /* Print body — uses CSS vars set by toolbar, so font choice reflects in PDF */
-  .card-ta {
-    padding: 4mm !important;
-    font-family: var(--card-font) !important;
-    font-size: var(--card-size) !important;
-    line-height: 1.4 !important;
     overflow: hidden !important;
-    pointer-events: none !important;
   }
+  .card-wrap.card-empty { border: 0.5px dashed #cccccc !important; background: #fffef8 !important; opacity: 1 !important; }
+  .card-wrap.overflow { outline: none !important; }
 
-  /* Print continued footer */
-  .print-cont {
-    display: block !important;
-    position: absolute !important;
-    bottom: 4mm !important;
-    right: 4mm !important;
-    font-size: 6pt !important;       /* matches Python: FONT_BOLD 6 */
-    color: #e63946 !important;       /* C_STAGE from Python script */
-    font-style: italic !important;
-    font-weight: 700 !important;
-  }
+  .card-hdr { background: #1a1a2e !important; height: 10mm !important; padding: 0 4mm !important; }
+  .card-title-input { color: #fff !important; }
 
-  /* ── Cut guides: drawn at exactly 50% of the grid (= PAGE_W/2, PAGE_H/2)
-     so they pass through the 12mm gap between adjacent card borders ── */
-  .cut-overlay {
-    display: block !important;
-    position: absolute !important;
-    inset: 0 !important;
-    pointer-events: none !important;
-    z-index: 999 !important;
-  }
-  .cut-h {
-    position: absolute !important;
-    top: 50% !important; left: 0 !important; right: 0 !important;
-    height: 0 !important;
-    border-top: 0.3px dashed #888888 !important;  /* matches Python: lineWidth 0.3, dash 4-4 */
-    transform: translateY(-50%) !important;
-  }
-  .cut-v {
-    position: absolute !important;
-    left: 50% !important; top: 0 !important; bottom: 0 !important;
-    width: 0 !important;
-    border-left: 0.3px dashed #888888 !important;
-    transform: translateX(-50%) !important;
-  }
-  .cut-sci {
-    position: absolute !important;
-    top: 50% !important; left: 50% !important;
-    transform: translate(-50%, -50%) !important;
-    background: white !important;
-    padding: 1px 3px !important;
-    font-size: 7pt !important;
-    color: #999 !important;
-    line-height: 1 !important;
-  }
+  /* Print body = clipped DIV (a textarea would expand to its full content) */
+  .card-ta { display: none !important; }
+  .card-print { display: block !important; }
+
+  /* Page-level cut guides — centred at x=148.5mm, y=105mm */
+  .cut-overlay { display: block !important; position: absolute !important; inset: 0 !important; pointer-events: none !important; z-index: 999 !important; }
+  .cut-h { position: absolute !important; top: 50% !important; left: 0 !important; right: 0 !important; height: 0 !important; border-top: 0.3px dashed #888 !important; transform: translateY(-50%) !important; }
+  .cut-v { position: absolute !important; left: 50% !important; top: 0 !important; bottom: 0 !important; width: 0 !important; border-left: 0.3px dashed #888 !important; transform: translateX(-50%) !important; }
+  .cut-sci { position: absolute !important; top: 50% !important; left: 50% !important; transform: translate(-50%,-50%) !important; background: white !important; padding: 1px 3px !important; font-size: 7pt !important; color: #999 !important; line-height: 1 !important; }
 }
-/* Hidden on screen */
-@media screen {
-  .cut-overlay, .print-cont { display: none; }
-}
+@media screen { .cut-overlay { display: none; } }
 </style>
 </head>
 <body>
@@ -317,7 +239,7 @@ button:active { transform: scale(.97); }
 
   <div class="tbg">
     <span class="tbl">Font</span>
-    <select id="fontFamily" onchange="reRender()">
+    <select id="fontFamily" onchange="onFontChange()">
       <option value="Arial, sans-serif">Arial</option>
       <option value="'Trebuchet MS', sans-serif">Trebuchet MS</option>
       <option value="Georgia, serif">Georgia</option>
@@ -329,18 +251,11 @@ button:active { transform: scale(.97); }
 
   <div class="tbg">
     <span class="tbl">Size (pt)</span>
-    <input type="number" id="fontSize" value="10" min="7" max="20" onchange="reRender()">
+    <input type="number" id="fontSize" value="10" min="6" max="24" step="0.5" onchange="onFontChange()">
   </div>
 
   <div class="div"></div>
-
-  <div class="tbg">
-    <span class="tbl">Lines / card</span>
-    <input type="number" id="linesPerCard" value="16" min="3" max="30">
-    <button class="btn-g" onclick="doReSplit()">Re-split</button>
-  </div>
-
-  <div class="div"></div>
+  <button class="btn-g" onclick="fitCards()" title="Re-flow all text so each card fits the page">⤢ Fit to cards</button>
   <button class="btn-g" onclick="addBlankCard()">+ Add Card</button>
   <button class="btn-r" onclick="startFresh()" title="Clear all and start blank" style="font-size:11px">↺ Start Fresh</button>
 
@@ -368,134 +283,175 @@ button:active { transform: scale(.97); }
   <div id="cardGrid"></div>
 </div>
 
-<script>
+<div id="measure"></div>
 
-// ── STATE ────────────────────────────────────────────────────
-let cards = [];
+<script>
+// ── Printed body box (must match the CSS / ref_python.py) ──
+const TEXT_W_MM = 128.5;   // card 136.5mm − 2×4mm padding
+const TEXT_H_MM = 75;      // card 93mm − 10mm header − 2×4mm padding
+
+let cards = [];            // [{id, title, text, continued}]
 let _uid = 0;
 const uid = () => 'c' + (++_uid);
+// Advance the id counter past any ids already present (prevents duplicate ids
+// after restoring a saved session — the cause of cards appearing to reorder).
+function reseedUid(list) { _uid = Math.max(_uid, maxUid(list)); }
 
-// ── BOOT ─────────────────────────────────────────────────────
+/* ==== PURE CARD OPS (START) — DOM-free, covered by cue_card_tests.mjs ==== */
+function maxUid(list) {
+  let m = 0;
+  for (const c of (list || [])) { const mm = /^c(\d+)$/.exec(c && c.id); if (mm) m = Math.max(m, +mm[1]); }
+  return m;
+}
+function splitCards(list, id, pos, newId) {
+  const i = list.findIndex(c => c.id === id);
+  if (i < 0) return list;
+  const c = list[i];
+  if (pos <= 0 || pos >= c.text.length) return list;   // nothing to split
+  const out = list.slice();
+  out.splice(i, 1,
+    { id: newId(), title: c.title, text: c.text.slice(0, pos).trim(), continued: true },
+    { id: newId(), title: c.title, text: c.text.slice(pos).trim(), continued: c.continued });
+  return out;
+}
+function mergeCards(list, id) {
+  const i = list.findIndex(c => c.id === id);
+  if (i < 0 || i >= list.length - 1) return list;
+  const out = list.slice();
+  out.splice(i, 2, { id: list[i].id, title: list[i].title,
+    text: (list[i].text + '\n' + list[i + 1].text).trim(), continued: list[i + 1].continued });
+  return out;
+}
+function addCardAfter(list, id, newId) {
+  const i = list.findIndex(c => c.id === id);
+  const prev = i >= 0 ? list[i] : null;
+  const out = list.slice();
+  out.splice(i + 1, 0, { id: newId(), title: prev ? prev.title : '', text: '', continued: prev ? prev.continued : false });
+  return out;
+}
+function deleteCard(list, id) { return list.filter(c => c.id !== id); }
+// A "section" = a run of cards linked by continued=true. Used to re-flow.
+function groupSections(list) {
+  const groups = [];
+  let i = 0;
+  while (i < list.length) {
+    const title = list[i].title;
+    const texts = [list[i].text];
+    while (list[i].continued && i + 1 < list.length) { i++; texts.push(list[i].text); }
+    groups.push({ title, text: texts.join('\n') });
+    i++;
+  }
+  return groups;
+}
+/* ==== PURE CARD OPS (END) ==== */
+
+// ── mm → px (measured once at runtime) ──
+let _pxPerMm = 0;
+function pxPerMm() {
+  if (_pxPerMm) return _pxPerMm;
+  const d = document.createElement('div');
+  d.style.cssText = 'position:absolute;left:-99999px;width:100mm;height:0';
+  document.body.appendChild(d);
+  _pxPerMm = d.getBoundingClientRect().width / 100;
+  d.remove();
+  return _pxPerMm;
+}
+
+// ── BOOT ──
 window.addEventListener('DOMContentLoaded', () => {
   const saved = localStorage.getItem('cue_card_state');
   if (saved) {
     try {
       const s = JSON.parse(saved);
       cards = s.cards || [];
+      reseedUid(cards);
       if (s.settings) {
-        const ff = document.getElementById('fontFamily');
-        const fs = document.getElementById('fontSize');
-        const lp = document.getElementById('linesPerCard');
-        if (s.settings.fontFamily)   ff.value = s.settings.fontFamily;
-        if (s.settings.fontSize)     fs.value = s.settings.fontSize;
-        if (s.settings.linesPerCard) lp.value = s.settings.linesPerCard;
+        if (s.settings.fontFamily) document.getElementById('fontFamily').value = s.settings.fontFamily;
+        if (s.settings.fontSize)   document.getElementById('fontSize').value   = s.settings.fontSize;
       }
       applyFontVars();
       reRender();
-      const ago = s.savedAt ? new Date(s.savedAt).toLocaleString() : 'earlier';
-      showToast('↩ Restored session from ' + ago);
+      showToast('↩ Restored session from ' + (s.savedAt ? new Date(s.savedAt).toLocaleString() : 'earlier'));
       return;
-    } catch(e) {}
+    } catch (e) {}
   }
-  cards = [];
+  applyFontVars();
   reRender();
 });
 
-// ── SPLIT ────────────────────────────────────────────────────
-function initFromLines(paragraphs) {
-  const n = parseInt(document.getElementById('linesPerCard').value) || 16;
-  cards = autoSplit(paragraphs, n);
+// ── FONT ──
+function applyFontVars() {
+  document.documentElement.style.setProperty('--card-font', document.getElementById('fontFamily').value);
+  document.documentElement.style.setProperty('--card-size', document.getElementById('fontSize').value + 'pt');
+}
+function onFontChange() {
+  applyFontVars();
+  fitCards();          // re-flow so cards always fit at the new font/size
+}
+
+// ── AUTO-FLOW ──────────────────────────────────────────────
+// Measure how text wraps in the real printed text box and break it
+// into chunks that each fit TEXT_H_MM tall.
+function flowText(text) {
+  const M = document.getElementById('measure');
+  M.style.width = TEXT_W_MM + 'mm';
+  M.style.fontFamily = document.getElementById('fontFamily').value;
+  M.style.fontSize = document.getElementById('fontSize').value + 'pt';
+  const maxH = TEXT_H_MM * pxPerMm() + 0.5;
+
+  const lines = String(text == null ? '' : text).split('\n');
+  const pieces = [];
+  let cur = [];
+  for (const line of lines) {
+    cur.push(line);
+    M.textContent = cur.join('\n');
+    if (M.scrollHeight > maxH && cur.length > 1) {
+      cur.pop();
+      pieces.push(cur.join('\n'));
+      cur = [line];
+    }
+  }
+  pieces.push(cur.join('\n'));
+  return pieces;
+}
+
+// Group cards back into their original sections (a section = a run linked by
+// continued=true), then re-flow each section to fit. Idempotent & font-aware.
+function fitCards() {
+  syncAll();
+  const groups = groupSections(cards);
+  const out = [];
+  for (const g of groups) {
+    const pieces = flowText(g.text);
+    pieces.forEach((p, idx) => {
+      out.push({ id: uid(), title: g.title, text: p, continued: idx < pieces.length - 1 });
+    });
+  }
+  cards = out.length ? out : [{ id: uid(), title: '', text: '', continued: false }];
   reRender();
 }
 
-function isHeader(line) {
-  const letters = (line.match(/[a-zA-Z]/g) || []).length;
-  const uppers  = (line.match(/[A-Z]/g) || []).length;
-  return letters > 2 && uppers / letters > 0.75 && line.length < 90;
-}
-
-function autoSplit(paragraphs, n) {
-  // Expand embedded newlines
-  const allLines = [];
-  for (const p of paragraphs) {
-    for (const sub of p.split('\n')) {
-      const t = sub.trim();
-      if (t) allLines.push(t);
-    }
-  }
-
-  const result = [];
-  let buf = [];
-  let currentTitle = '';
-
-  const flush = () => {
-    result.push({ id: uid(), title: currentTitle, text: buf.join('\n'), continued: true });
-    buf = [];
-  };
-
-  for (const line of allLines) {
-    // Pure separator (===...)
-    if (/^=+\s*$/.test(line)) { if (buf.length) flush(); continue; }
-
-    if (isHeader(line)) {
-      if (buf.length) flush();  // flush previous body into a card
-      currentTitle = line;      // new section: update title, don't add to body
-    } else {
-      buf.push(line);
-      if (buf.length >= n) flush();
-    }
-  }
-  if (buf.length) flush();
-  // Also flush any trailing empty-body header card
-  // (a header with no body becomes a card with empty text)
-  // If last action was setting a title with no subsequent content:
-  if (!result.length || result[result.length-1].title !== currentTitle) {
-    // There may be a dangling title with no body - only add if title is non-empty
-    if (currentTitle && (!result.length || result[result.length-1].title !== currentTitle)) {
-      result.push({ id: uid(), title: currentTitle, text: '', continued: false });
-    }
-  }
-
-  // Last card: continued = false
-  if (result.length > 0) result[result.length - 1].continued = false;
-  return result;
-}
-
-// ── RENDER ────────────────────────────────────────────────────
-function applyFontVars() {
-  const font = document.getElementById('fontFamily').value;
-  const size = document.getElementById('fontSize').value;
-  document.documentElement.style.setProperty('--card-font', font);
-  document.documentElement.style.setProperty('--card-size', size + 'pt');
-}
-
+// ── RENDER ─────────────────────────────────────────────────
 function reRender() {
   applyFontVars();
-  const font  = document.getElementById('fontFamily').value;
-  const size  = document.getElementById('fontSize').value;
   const total = cards.length;
-  const grid  = document.getElementById('cardGrid');
-
+  const grid = document.getElementById('cardGrid');
   const pages = [];
-  for (let i = 0; i < cards.length; i += 4) pages.push(cards.slice(i, i+4));
+  for (let i = 0; i < cards.length; i += 4) pages.push(cards.slice(i, i + 4));
 
   grid.innerHTML = pages.map((page, pi) => {
-    const cardHTMLs = [];
+    const cells = [];
     for (let ci = 0; ci < 4; ci++) {
       const card = page[ci];
-      const gn = pi*4 + ci + 1;
-      if (!card) {
-        cardHTMLs.push(`<div class="card-wrap card-empty"></div>`);
-      } else {
-        cardHTMLs.push(`
+      const gn = pi * 4 + ci + 1;
+      if (!card) { cells.push('<div class="card-wrap card-empty"></div>'); continue; }
+      cells.push(`
 <div class="card-wrap" id="${card.id}">
   <div class="card-hdr">
-    <input class="card-title-input"
-      value="${escHtml(card.title)}"
-      placeholder="Card title…"
-      oninput="onTitleInput('${card.id}',this.value)"
-    >
+    <input class="card-title-input" value="${escHtml(card.title)}" placeholder="Card title…"
+      oninput="onTitleInput('${card.id}',this.value)">
     <div class="card-acts">
+      <button class="c-btn cont-toggle ${card.continued ? 'on' : ''}" onclick="toggleCont('${card.id}')" title="Toggle 'continued on next card'">▼</button>
       <button class="c-btn" onclick="splitHere('${card.id}')" title="Split at cursor">✂</button>
       <button class="c-btn" onclick="mergeNext('${card.id}')" title="Merge with next">⤵</button>
       <button class="c-btn" onclick="addAfter('${card.id}')" title="Insert card after">+</button>
@@ -503,166 +459,136 @@ function reRender() {
     </div>
     <span class="card-num-badge">#${gn}/${total}</span>
   </div>
-  <textarea class="card-ta"
-    style="font-family:${font};font-size:${size}pt"
-    oninput="onBodyInput('${card.id}',this.value)"
-  >${escHtml(card.text)}</textarea>
-  <div class="card-foot">
-    <label class="foot-toggle">
-      <input type="checkbox" ${card.continued?'checked':''} onchange="onContCheck('${card.id}',this.checked)">
-      show "continued"
-    </label>
-    ${card.continued ? '<span class="foot-cont">▼ continued on next card</span>' : ''}
+  <div class="card-body">
+    <textarea class="card-ta" oninput="onBodyInput('${card.id}',this.value)">${escHtml(card.text)}</textarea>
+    <div class="card-print">${escHtml(card.text)}</div>
+    ${card.continued ? '<span class="cont-flag">▼ continued on next card</span>' : ''}
   </div>
-  <!-- print-only continued label -->
-  ${card.continued ? '<span class="print-cont">▼ continued on next card</span>' : ''}
 </div>`);
-      }
     }
-
-    const from = pi*4+1, to = Math.min((pi+1)*4, total);
+    const from = pi * 4 + 1, to = Math.min((pi + 1) * 4, total);
     return `
-<div class="pg-label"><span class="pg-badge">A4 page ${pi+1}</span> Cards ${from}–${to}</div>
+<div class="pg-label"><span class="pg-badge">A4 page ${pi + 1}</span> Cards ${from}–${to}</div>
 <div class="cards-row" data-page="${pi}">
-  ${cardHTMLs.join('')}
-  <!-- cut guides (print only) -->
-  <div class="cut-overlay">
-    <div class="cut-h"></div>
-    <div class="cut-v"></div>
-    <span class="cut-sci">✂</span>
-  </div>
+  ${cells.join('')}
+  <div class="cut-overlay"><div class="cut-h"></div><div class="cut-v"></div><span class="cut-sci">✂</span></div>
 </div>`;
   }).join('');
 
   const pgs = pages.length;
-  document.getElementById('statsTxt').textContent = `${total} cards · ${pgs} A4 page${pgs!==1?'s':''}`;
-  document.getElementById('emptyState').style.display = total===0 ? 'block' : 'none';
+  document.getElementById('statsTxt').textContent = `${total} card${total !== 1 ? 's' : ''} · ${pgs} A4 page${pgs !== 1 ? 's' : ''}`;
+  document.getElementById('emptyState').style.display = total === 0 ? 'block' : 'none';
+  flagOverflows();
   scheduleSave();
 }
 
-// ── CARD EVENT HANDLERS ──────────────────────────────────────
-function onTitleInput(id, val) { const c=cards.find(c=>c.id===id); if(c) { c.title=val; scheduleSave(); } }
-function onBodyInput(id, val)  { const c=cards.find(c=>c.id===id); if(c) { c.text=val;  scheduleSave(); } }
-function onContCheck(id, val)  { const c=cards.find(c=>c.id===id); if(c){c.continued=val; reRender();} }
+// Highlight any card whose text doesn't fit the printed box (red outline)
+function flagOverflows() {
+  document.querySelectorAll('.card-wrap[id]').forEach(el => {
+    const ta = el.querySelector('.card-ta');
+    if (!ta) return;
+    el.classList.toggle('overflow', ta.scrollHeight > ta.clientHeight + 1);
+  });
+}
 
-// ── SYNC all textareas → state ────────────────────────────────
+// ── EVENT HANDLERS ─────────────────────────────────────────
+function onTitleInput(id, val) { const c = cards.find(c => c.id === id); if (c) { c.title = val; scheduleSave(); } }
+function onBodyInput(id, val) {
+  const c = cards.find(c => c.id === id);
+  if (!c) return;
+  c.text = val;
+  const el = document.getElementById(id);
+  if (el) {
+    const ta = el.querySelector('.card-ta');
+    el.querySelector('.card-print').textContent = val;
+    el.classList.toggle('overflow', ta.scrollHeight > ta.clientHeight + 1);
+  }
+  scheduleSave();
+}
+function toggleCont(id) { syncAll(); const c = cards.find(c => c.id === id); if (c) { c.continued = !c.continued; reRender(); } }
+
 function syncAll() {
   document.querySelectorAll('.card-wrap[id]').forEach(el => {
-    const c = cards.find(c => c.id===el.id);
+    const c = cards.find(c => c.id === el.id);
     if (!c) return;
-    const ta = el.querySelector('textarea');
+    const ta = el.querySelector('.card-ta');
     const ti = el.querySelector('.card-title-input');
-    if (ta) c.text  = ta.value;
+    if (ta) c.text = ta.value;
     if (ti) c.title = ti.value;
   });
 }
 
-// ── CARD OPS ─────────────────────────────────────────────────
-function delCard(id) {
-  if (!confirm('Delete this card?')) return;
-  syncAll(); cards = cards.filter(c=>c.id!==id); reRender();
-}
+// ── CARD OPS ───────────────────────────────────────────────
+function delCard(id) { if (!confirm('Delete this card?')) return; syncAll(); cards = deleteCard(cards, id); reRender(); }
 
 function splitHere(id) {
   syncAll();
-  const el=document.getElementById(id);
-  const ta=el&&el.querySelector('textarea');
+  const el = document.getElementById(id), ta = el && el.querySelector('.card-ta');
   if (!ta) return;
-  const pos=ta.selectionStart, text=ta.value;
-  if (pos<=0||pos>=text.length) { alert('Place cursor where you want to split, then click ✂.'); return; }
-  const c = cards.find(c=>c.id===id);
-  const idx = cards.indexOf(c);
-  cards.splice(idx, 1,
-    { id:uid(), title:c.title, text:text.slice(0,pos).trim(), continued:true },
-    { id:uid(), title:c.title, text:text.slice(pos).trim(),   continued:c.continued }
-  );
+  const pos = ta.selectionStart, text = ta.value;
+  if (pos <= 0 || pos >= text.length) { alert('Place the cursor where you want to split, then click ✂.'); return; }
+  cards = splitCards(cards, id, pos, uid);
   reRender();
 }
 
 function mergeNext(id) {
   syncAll();
-  const idx = cards.findIndex(c=>c.id===id);
-  if (idx<0||idx>=cards.length-1) { alert('No next card to merge.'); return; }
-  const merged = (cards[idx].text+'\n'+cards[idx+1].text).trim();
-  cards.splice(idx, 2, { id:uid(), title:cards[idx].title, text:merged, continued:cards[idx+1].continued });
+  const idx = cards.findIndex(c => c.id === id);
+  if (idx < 0 || idx >= cards.length - 1) { alert('No next card to merge.'); return; }
+  cards = mergeCards(cards, id);
   reRender();
 }
 
 function addAfter(id) {
   syncAll();
-  const idx = cards.findIndex(c=>c.id===id);
-  const prev = cards[idx];
-  cards.splice(idx+1, 0, { id:uid(), title:prev.title, text:'', continued:prev.continued });
+  cards = addCardAfter(cards, id, uid);
+  const idx = cards.findIndex(c => c.id === id);
   reRender();
-  setTimeout(() => {
-    const nid = cards[idx+1]?.id;
-    if (nid) document.getElementById(nid)?.querySelector('textarea')?.focus();
-  }, 30);
+  setTimeout(() => document.getElementById(cards[idx + 1]?.id)?.querySelector('.card-ta')?.focus(), 30);
 }
 
 function addBlankCard() {
-  syncAll(); cards.push({ id:uid(), title:'', text:'', continued:false }); reRender();
-  setTimeout(() => { const all=document.querySelectorAll('.card-ta'); all[all.length-1]?.focus(); }, 30);
-}
-
-function doReSplit() {
-  syncAll();
-  const allText = cards.map(c=>(c.title?c.title+'\n':'')+c.text).join('\n');
-  const lines = allText.split('\n').filter(l=>l.trim());
-  const n = parseInt(document.getElementById('linesPerCard').value)||16;
-  cards = autoSplit(lines, n);
-  reRender();
+  syncAll(); cards.push({ id: uid(), title: '', text: '', continued: false }); reRender();
+  setTimeout(() => { const all = document.querySelectorAll('.card-ta'); all[all.length - 1]?.focus(); }, 30);
 }
 
 function startFresh() {
   if (!confirm('Clear all cards and start with a blank slate?')) return;
-  cards = [{ id:uid(), title:'', text:'', continued:false }];
+  cards = [{ id: uid(), title: '', text: '', continued: false }];
   localStorage.removeItem('cue_card_state');
   reRender();
-  setTimeout(()=>document.querySelector('.card-ta')?.focus(), 30);
+  setTimeout(() => document.querySelector('.card-ta')?.focus(), 30);
 }
 
-// ── AUTO-SAVE ────────────────────────────────────────────────
+// ── AUTO-SAVE ──────────────────────────────────────────────
 let _saveTimer;
 function scheduleSave() {
   clearTimeout(_saveTimer);
   _saveTimer = setTimeout(() => {
     try {
-      const state = {
+      localStorage.setItem('cue_card_state', JSON.stringify({
         cards,
-        settings: {
-          fontFamily:   document.getElementById('fontFamily').value,
-          fontSize:     document.getElementById('fontSize').value,
-          linesPerCard: document.getElementById('linesPerCard').value,
-        },
+        settings: { fontFamily: document.getElementById('fontFamily').value, fontSize: document.getElementById('fontSize').value },
         savedAt: new Date().toISOString()
-      };
-      localStorage.setItem('cue_card_state', JSON.stringify(state));
-    } catch(e) {}
+      }));
+    } catch (e) {}
   }, 1200);
 }
 
-// ── SAVE JSON ────────────────────────────────────────────────
 function saveJSON() {
   syncAll();
-  const state = {
-    version: 1, cards,
-    settings: {
-      fontFamily:   document.getElementById('fontFamily').value,
-      fontSize:     document.getElementById('fontSize').value,
-      linesPerCard: document.getElementById('linesPerCard').value,
-    },
+  const blob = new Blob([JSON.stringify({
+    version: 2, cards,
+    settings: { fontFamily: document.getElementById('fontFamily').value, fontSize: document.getElementById('fontSize').value },
     savedAt: new Date().toISOString()
-  };
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-  const url  = URL.createObjectURL(blob);
-  const a    = document.createElement('a');
-  a.href = url; a.download = 'cue_cards_' + new Date().toISOString().slice(0,10) + '.json';
-  a.click(); URL.revokeObjectURL(url);
+  }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'cue_cards_' + new Date().toISOString().slice(0, 10) + '.json';
+  a.click(); URL.revokeObjectURL(a.href);
   showToast('\u{1F4BE} Saved to file');
 }
 
-// ── LOAD JSON ────────────────────────────────────────────────
 function loadJSON(event) {
   const file = event.target.files[0];
   if (!file) return;
@@ -672,37 +598,66 @@ function loadJSON(event) {
       const s = JSON.parse(e.target.result);
       if (!Array.isArray(s.cards)) throw new Error('Invalid format');
       cards = s.cards;
+      reseedUid(cards);
       if (s.settings) {
-        const ff = document.getElementById('fontFamily');
-        const fs = document.getElementById('fontSize');
-        const lp = document.getElementById('linesPerCard');
-        if (s.settings.fontFamily)   ff.value = s.settings.fontFamily;
-        if (s.settings.fontSize)     fs.value = s.settings.fontSize;
-        if (s.settings.linesPerCard) lp.value = s.settings.linesPerCard;
+        if (s.settings.fontFamily) document.getElementById('fontFamily').value = s.settings.fontFamily;
+        if (s.settings.fontSize)   document.getElementById('fontSize').value   = s.settings.fontSize;
       }
-      reRender();
-      showToast('\u{1F4C2} Session loaded \u2014 ' + cards.length + ' cards');
-    } catch(err) { alert('Could not load file: ' + err.message); }
+      applyFontVars(); reRender();
+      showToast('\u{1F4C2} Session loaded — ' + cards.length + ' cards');
+    } catch (err) { alert('Could not load file: ' + err.message); }
     event.target.value = '';
   };
   reader.readAsText(file);
 }
 
-// ── PRINT ────────────────────────────────────────────────────
-function doPrint() { syncAll(); reRender(); setTimeout(()=>window.print(), 80); }
+// ── PRINT ──
+function doPrint() { syncAll(); reRender(); setTimeout(() => window.print(), 100); }
 
-// ── DOCX IMPORT ──────────────────────────────────────────────
+// ── DOCX IMPORT ────────────────────────────────────────────
+// Detect section headers (bold paragraphs / headings) like ref_python.py,
+// strip decorative = - characters, then auto-flow into fitting cards.
+function stripDecor(s) { return s.replace(/^[=\-–—_\s]+/, '').replace(/[=\-–—_\s]+$/, '').trim(); }
+
+function parseDocxHtml(html) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const blocks = doc.body.querySelectorAll('p, h1, h2, h3, h4, h5, h6, li');
+  const sections = [];
+  let cur = null;
+  blocks.forEach(el => {
+    const full = el.textContent.replace(/\s+/g, ' ').trim();
+    if (!full) return;
+    const text = stripDecor(full);
+    if (!text) return;                       // pure separator line
+    const isHeading = /^h[1-6]$/.test(el.tagName.toLowerCase());
+    let boldLen = 0;
+    el.querySelectorAll('strong, b').forEach(b => boldLen += b.textContent.length);
+    const allBold = boldLen >= full.length * 0.8;
+    if (isHeading || allBold) {
+      cur = { title: text, lines: [] };
+      sections.push(cur);
+    } else {
+      if (!cur) { cur = { title: '', lines: [] }; sections.push(cur); }
+      cur.lines.push(text);
+    }
+  });
+  return sections;
+}
+
 async function loadDocx(file) {
   try {
     const buf = await file.arrayBuffer();
-    const res = await mammoth.extractRawText({ arrayBuffer: buf });
-    initFromLines(res.value.split('\n').filter(l=>l.trim()));
-    showToast('\u{1F4C4} Script imported \u2014 ' + cards.length + ' cards');
-  } catch(e) { alert('Could not read .docx: ' + e.message); }
+    const res = await mammoth.convertToHtml({ arrayBuffer: buf });
+    const sections = parseDocxHtml(res.value);
+    cards = (sections.length ? sections : [{ title: '', lines: [] }])
+      .map(s => ({ id: uid(), title: s.title, text: s.lines.join('\n'), continued: false }));
+    fitCards();
+    showToast('\u{1F4C4} Script imported — ' + cards.length + ' cards');
+  } catch (e) { alert('Could not read .docx: ' + e.message); }
 }
-function handleFile(ev) { const f=ev.target.files[0]; if(f) loadDocx(f); }
+function handleFile(ev) { const f = ev.target.files[0]; if (f) loadDocx(f); }
 function handleDragOver(ev) { ev.preventDefault(); document.getElementById('dropZone').classList.add('drag-over'); }
-function handleDragLeave()  { document.getElementById('dropZone').classList.remove('drag-over'); }
+function handleDragLeave() { document.getElementById('dropZone').classList.remove('drag-over'); }
 function handleDrop(ev) {
   ev.preventDefault(); document.getElementById('dropZone').classList.remove('drag-over');
   const f = ev.dataTransfer.files[0];
@@ -710,25 +665,20 @@ function handleDrop(ev) {
   else alert('Please drop a .docx file.');
 }
 
-// ── WARN ON LEAVE ────────────────────────────────────────────
+// ── MISC ──
 window.addEventListener('beforeunload', (e) => {
-  const hasContent = cards.some(c => c.text.trim() || c.title.trim());
-  if (hasContent) { e.preventDefault(); e.returnValue = ''; }
+  if (cards.some(c => c.text.trim() || c.title.trim())) { e.preventDefault(); e.returnValue = ''; }
 });
-
-// ── TOAST ────────────────────────────────────────────────────
 function showToast(msg, warn) {
   const t = document.createElement('div');
   t.className = 'toast' + (warn ? ' warn' : '');
   t.textContent = msg;
   document.body.appendChild(t);
-  requestAnimationFrame(() => { requestAnimationFrame(() => t.classList.add('show')); });
+  requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('show')));
   setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, 3000);
 }
-
-// ── UTILS ────────────────────────────────────────────────────
 function escHtml(s) {
-  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 </script>
 </body>
