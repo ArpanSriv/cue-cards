@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎤 Cue Card Editor — Sonakshi MC Script</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<style>
+:root {
+  --bg: #161b27;
+  --surface: #1e2535;
+  --surface2: #252d3d;
+  --accent: #e05c6f;
+  --text: #dce4f0;
+  --text-dim: #7a8599;
+  --border: #2d3a50;
+  --hdr: #1c2333;
+  --hdr-text: #ffffff;
+  --continued: #c0392b;
+  /* These are set dynamically by JS so they apply in both screen & print */
+  --card-font: Arial, sans-serif;
+  --card-size: 10pt;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* ── TOOLBAR ── */
+.toolbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 9px 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  position: sticky; top: 0; z-index: 100;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+}
+.tb-title { font-size: 14px; font-weight: 700; color: #fff; white-space: nowrap; }
+.div { width: 1px; height: 22px; background: var(--border); flex-shrink: 0; }
+.tbg { display: flex; align-items: center; gap: 6px; }
+.tbl { font-size: 11px; color: var(--text-dim); white-space: nowrap; text-transform: uppercase; letter-spacing: .4px; }
+select, input[type="number"] {
+  background: #0e1420; color: var(--text); border: 1px solid var(--border);
+  border-radius: 4px; padding: 4px 7px; font-size: 12px; outline: none;
+}
+select:focus, input[type="number"]:focus { border-color: #4f9cff; }
+input[type="number"] { width: 54px; }
+.spacer { flex: 1; }
+button { padding: 5px 12px; border: none; border-radius: 5px; cursor: pointer; font-size: 12px; font-weight: 600; transition: opacity .15s, transform .1s; white-space: nowrap; }
+button:active { transform: scale(.97); }
+.btn-g { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+.btn-g:hover { background: var(--border); }
+.btn-r { background: var(--accent); color: #fff; border: 1px solid #b04455; }
+.btn-r:hover { opacity: .85; }
+.btn-p { background: #1e6e45; color: #fff; font-size: 13px; padding: 6px 15px; }
+.btn-p:hover { background: #28924; }
+#statsTxt { font-size: 11px; color: var(--text-dim); }
+
+/* ── DROP ZONE ── */
+.drop-zone {
+  margin: 14px 18px 0;
+  border: 2px dashed var(--border); border-radius: 7px;
+  padding: 12px 16px; text-align: center; font-size: 12px; color: var(--text-dim);
+  cursor: pointer; transition: all .2s;
+}
+.drop-zone:hover, .drop-zone.drag-over {
+  border-color: var(--accent); color: var(--text); background: rgba(224,92,111,.06);
+}
+.drop-zone strong { color: #4f9cff; }
+
+/* ── EDITOR WRAP ── */
+.editor-wrap { padding: 14px 18px 48px; max-width: 1300px; margin: 0 auto; }
+
+/* Page group label */
+.pg-label {
+  font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-dim);
+  margin: 22px 0 8px; padding-bottom: 3px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 7px;
+}
+.pg-badge { background: var(--accent); color: #fff; border-radius: 3px; padding: 1px 5px; font-size: 9px; }
+
+/* Card row – 2 per row */
+.cards-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+/* ── CARD (EDITOR) ── */
+.card-wrap {
+  background: #f9f8f5;
+  border: 1px solid #d0ccc4;
+  border-radius: 5px;
+  overflow: hidden;
+  display: flex; flex-direction: column;
+  aspect-ratio: 148.5 / 105;
+  box-shadow: 0 2px 6px rgba(0,0,0,.22);
+  position: relative;
+}
+.card-wrap.card-empty {
+  background: rgba(255,255,255,.04); border: 1px dashed var(--border);
+  box-shadow: none; opacity: .45;
+}
+
+/* Dark header bar */
+.card-hdr {
+  background: var(--hdr);
+  padding: 0 0 0 10px;
+  display: flex; align-items: stretch;
+  flex-shrink: 0;
+  min-height: 30px;
+}
+.card-title-input {
+  flex: 1; background: transparent; border: none; outline: none;
+  color: var(--hdr-text); font-size: 11px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .5px;
+  padding: 6px 0;
+}
+.card-title-input::placeholder { color: rgba(255,255,255,.3); font-weight: 400; text-transform: none; }
+.card-num-badge {
+  background: rgba(0,0,0,.25); color: rgba(255,255,255,.75);
+  font-size: 10px; font-weight: 600; padding: 0 10px;
+  display: flex; align-items: center; flex-shrink: 0; white-space: nowrap;
+  border-left: 1px solid rgba(255,255,255,.1);
+}
+/* Action buttons in header */
+.card-acts { display: flex; align-items: center; gap: 0; }
+.c-btn {
+  background: transparent; border: none; border-left: 1px solid rgba(255,255,255,.1);
+  color: rgba(255,255,255,.55); font-size: 10px; cursor: pointer;
+  padding: 0 7px; height: 100%; display: flex; align-items: center;
+  transition: background .1s, color .1s;
+}
+.c-btn:hover { background: rgba(255,255,255,.12); color: #fff; }
+.c-btn.del:hover { background: rgba(200,40,40,.5); color: #fff; }
+
+/* Body textarea */
+.card-ta {
+  flex: 1; width: 100%; border: none; outline: none;
+  padding: 9px 12px; resize: none;
+  background: transparent; color: #1a1a1a; line-height: 1.5;
+  overflow: auto;
+}
+
+/* Continued footer */
+.card-foot {
+  display: flex; align-items: center; justify-content: flex-end;
+  padding: 3px 10px; flex-shrink: 0; gap: 6px;
+  border-top: 1px solid #ebe8e2; background: #f4f2ee;
+}
+.foot-toggle {
+  font-size: 9.5px; color: #aaa; cursor: pointer; user-select: none;
+  display: flex; align-items: center; gap: 4px;
+}
+.foot-toggle input { margin: 0; cursor: pointer; }
+.foot-cont {
+  font-size: 10px; color: var(--continued); font-style: italic; font-weight: 600;
+}
+
+/* ── EMPTY STATE ── */
+.empty-state { text-align: center; padding: 80px 20px; color: var(--text-dim); font-size: 14px; }
+
+/* ── TOAST ── */
+.toast {
+  position: fixed; bottom: 22px; right: 22px; z-index: 9999;
+  background: #1e6e45; color: white;
+  padding: 9px 16px; border-radius: 6px; font-size: 12px; font-weight: 600;
+  opacity: 0; transform: translateY(6px);
+  transition: opacity .25s, transform .25s;
+  pointer-events: none;
+}
+.toast.warn { background: #8a4800; }
+.toast.show { opacity: 1; transform: translateY(0); }
+
+/* ════════════════ PRINT STYLES ════════════════ */
+@media print {
+  @page { size: A4 landscape; margin: 5mm; }
+  * { -webkit-print-color-adjust: exact !important; color-adjust: exact !important; }
+
+  body { background: white !important; }
+
+  /* Hide everything editor-related */
+  .toolbar, .drop-zone, .pg-label, .card-acts,
+  .card-foot, .empty-state { display: none !important; }
+
+  .editor-wrap { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+
+  /* ── Print page group: 2×2 grid ──
+     Each cell is exactly CARD_W × CARD_H (half the page).
+     The visible card sits 6mm inside each cell edge (MARGIN=6mm from ref_python.py),
+     so the cut guides at 50% run through the 12mm gap between adjacent card borders. */
+  .cards-row {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    grid-template-rows: 1fr 1fr !important;
+    gap: 0 !important;
+    height: calc(210mm - 10mm) !important; /* A4 landscape minus @page margins */
+    width: 100% !important;
+    position: relative !important;
+    page-break-after: always !important;
+    break-after: page !important;
+    margin: 0 !important;
+  }
+  .cards-row:last-child { page-break-after: avoid !important; break-after: avoid !important; }
+
+  /* ── Print card: 6mm inset from cell edge (MARGIN from Python script) ── */
+  .card-wrap {
+    aspect-ratio: unset !important;
+    margin: 6mm !important;          /* 6mm gap each side → 12mm between adjacent cards */
+    border: 0.5px dashed #aaaaaa !important;  /* matches Python: lineWidth 0.5, dash 3-3, C_DASH */
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    position: relative !important;
+    overflow: hidden !important;
+    background: #fffef8 !important;  /* C_CARD_BG from Python script */
+  }
+  .card-wrap.card-empty {
+    border: 0.5px dashed #cccccc !important;
+    background: #fffef8 !important;
+    opacity: 1 !important;
+  }
+
+  /* Print dark header — 10mm tall (HEADER_H from Python script) */
+  .card-hdr {
+    background: #1a1a2e !important;  /* C_BG_HEADER from Python script */
+    min-height: 10mm !important;
+    padding: 0 4mm !important;       /* PADDING = 4mm */
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+  .card-title-input {
+    font-size: 7.5pt !important;
+    font-weight: 700 !important;
+    padding: 0 !important;
+    pointer-events: none !important;
+    color: white !important;
+  }
+  .card-num-badge {
+    font-size: 7pt !important;       /* matches Python: FONT_BOLD 7 for badge */
+    background: none !important;
+    border: none !important;
+    color: rgba(255,255,255,.85) !important;
+    padding: 0 !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* Print body — uses CSS vars set by toolbar, so font choice reflects in PDF */
+  .card-ta {
+    padding: 4mm !important;
+    font-family: var(--card-font) !important;
+    font-size: var(--card-size) !important;
+    line-height: 1.4 !important;
+    overflow: hidden !important;
+    pointer-events: none !important;
+  }
+
+  /* Print continued footer */
+  .print-cont {
+    display: block !important;
+    position: absolute !important;
+    bottom: 4mm !important;
+    right: 4mm !important;
+    font-size: 6pt !important;       /* matches Python: FONT_BOLD 6 */
+    color: #e63946 !important;       /* C_STAGE from Python script */
+    font-style: italic !important;
+    font-weight: 700 !important;
+  }
+
+  /* ── Cut guides: drawn at exactly 50% of the grid (= PAGE_W/2, PAGE_H/2)
+     so they pass through the 12mm gap between adjacent card borders ── */
+  .cut-overlay {
+    display: block !important;
+    position: absolute !important;
+    inset: 0 !important;
+    pointer-events: none !important;
+    z-index: 999 !important;
+  }
+  .cut-h {
+    position: absolute !important;
+    top: 50% !important; left: 0 !important; right: 0 !important;
+    height: 0 !important;
+    border-top: 0.3px dashed #888888 !important;  /* matches Python: lineWidth 0.3, dash 4-4 */
+    transform: translateY(-50%) !important;
+  }
+  .cut-v {
+    position: absolute !important;
+    left: 50% !important; top: 0 !important; bottom: 0 !important;
+    width: 0 !important;
+    border-left: 0.3px dashed #888888 !important;
+    transform: translateX(-50%) !important;
+  }
+  .cut-sci {
+    position: absolute !important;
+    top: 50% !important; left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    background: white !important;
+    padding: 1px 3px !important;
+    font-size: 7pt !important;
+    color: #999 !important;
+    line-height: 1 !important;
+  }
+}
+/* Hidden on screen */
+@media screen {
+  .cut-overlay, .print-cont { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- TOOLBAR -->
+<div class="toolbar">
+  <span class="tb-title">🎤 Cue Card Editor</span>
+  <div class="div"></div>
+
+  <div class="tbg">
+    <span class="tbl">Font</span>
+    <select id="fontFamily" onchange="reRender()">
+      <option value="Arial, sans-serif">Arial</option>
+      <option value="'Trebuchet MS', sans-serif">Trebuchet MS</option>
+      <option value="Georgia, serif">Georgia</option>
+      <option value="'Times New Roman', serif">Times New Roman</option>
+      <option value="Verdana, sans-serif">Verdana</option>
+      <option value="'Courier New', monospace">Courier New</option>
+    </select>
+  </div>
+
+  <div class="tbg">
+    <span class="tbl">Size (pt)</span>
+    <input type="number" id="fontSize" value="10" min="7" max="20" onchange="reRender()">
+  </div>
+
+  <div class="div"></div>
+
+  <div class="tbg">
+    <span class="tbl">Lines / card</span>
+    <input type="number" id="linesPerCard" value="16" min="3" max="30">
+    <button class="btn-g" onclick="doReSplit()">Re-split</button>
+  </div>
+
+  <div class="div"></div>
+  <button class="btn-g" onclick="addBlankCard()">+ Add Card</button>
+  <button class="btn-r" onclick="startFresh()" title="Clear all and start blank" style="font-size:11px">↺ Start Fresh</button>
+
+  <div class="spacer"></div>
+  <span id="statsTxt"></span>
+  <div class="div"></div>
+  <button class="btn-g" onclick="saveJSON()" title="Download a backup of your cards">💾 Save</button>
+  <label class="btn-g" style="cursor:pointer;display:flex;align-items:center" title="Restore from a saved backup">
+    📂 Load<input type="file" accept=".json" style="display:none" onchange="loadJSON(event)">
+  </label>
+  <div class="div"></div>
+  <button class="btn-p" onclick="doPrint()">🖨 Print PDF</button>
+</div>
+
+<!-- DROP ZONE -->
+<div class="drop-zone" id="dropZone"
+  onclick="document.getElementById('fileInput').click()"
+  ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)">
+  📄 Drop a <strong>.docx</strong> file here or click to import a new script
+  <input type="file" id="fileInput" accept=".docx" style="display:none" onchange="handleFile(event)">
+</div>
+
+<div class="editor-wrap">
+  <div id="emptyState" class="empty-state" style="display:none">Import a .docx or click "+ Add Card" to begin.</div>
+  <div id="cardGrid"></div>
+</div>
+
+<script>
+
+// ── STATE ────────────────────────────────────────────────────
+let cards = [];
+let _uid = 0;
+const uid = () => 'c' + (++_uid);
+
+// ── BOOT ─────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  const saved = localStorage.getItem('cue_card_state');
+  if (saved) {
+    try {
+      const s = JSON.parse(saved);
+      cards = s.cards || [];
+      if (s.settings) {
+        const ff = document.getElementById('fontFamily');
+        const fs = document.getElementById('fontSize');
+        const lp = document.getElementById('linesPerCard');
+        if (s.settings.fontFamily)   ff.value = s.settings.fontFamily;
+        if (s.settings.fontSize)     fs.value = s.settings.fontSize;
+        if (s.settings.linesPerCard) lp.value = s.settings.linesPerCard;
+      }
+      applyFontVars();
+      reRender();
+      const ago = s.savedAt ? new Date(s.savedAt).toLocaleString() : 'earlier';
+      showToast('↩ Restored session from ' + ago);
+      return;
+    } catch(e) {}
+  }
+  cards = [];
+  reRender();
+});
+
+// ── SPLIT ────────────────────────────────────────────────────
+function initFromLines(paragraphs) {
+  const n = parseInt(document.getElementById('linesPerCard').value) || 16;
+  cards = autoSplit(paragraphs, n);
+  reRender();
+}
+
+function isHeader(line) {
+  const letters = (line.match(/[a-zA-Z]/g) || []).length;
+  const uppers  = (line.match(/[A-Z]/g) || []).length;
+  return letters > 2 && uppers / letters > 0.75 && line.length < 90;
+}
+
+function autoSplit(paragraphs, n) {
+  // Expand embedded newlines
+  const allLines = [];
+  for (const p of paragraphs) {
+    for (const sub of p.split('\n')) {
+      const t = sub.trim();
+      if (t) allLines.push(t);
+    }
+  }
+
+  const result = [];
+  let buf = [];
+  let currentTitle = '';
+
+  const flush = () => {
+    result.push({ id: uid(), title: currentTitle, text: buf.join('\n'), continued: true });
+    buf = [];
+  };
+
+  for (const line of allLines) {
+    // Pure separator (===...)
+    if (/^=+\s*$/.test(line)) { if (buf.length) flush(); continue; }
+
+    if (isHeader(line)) {
+      if (buf.length) flush();  // flush previous body into a card
+      currentTitle = line;      // new section: update title, don't add to body
+    } else {
+      buf.push(line);
+      if (buf.length >= n) flush();
+    }
+  }
+  if (buf.length) flush();
+  // Also flush any trailing empty-body header card
+  // (a header with no body becomes a card with empty text)
+  // If last action was setting a title with no subsequent content:
+  if (!result.length || result[result.length-1].title !== currentTitle) {
+    // There may be a dangling title with no body - only add if title is non-empty
+    if (currentTitle && (!result.length || result[result.length-1].title !== currentTitle)) {
+      result.push({ id: uid(), title: currentTitle, text: '', continued: false });
+    }
+  }
+
+  // Last card: continued = false
+  if (result.length > 0) result[result.length - 1].continued = false;
+  return result;
+}
+
+// ── RENDER ────────────────────────────────────────────────────
+function applyFontVars() {
+  const font = document.getElementById('fontFamily').value;
+  const size = document.getElementById('fontSize').value;
+  document.documentElement.style.setProperty('--card-font', font);
+  document.documentElement.style.setProperty('--card-size', size + 'pt');
+}
+
+function reRender() {
+  applyFontVars();
+  const font  = document.getElementById('fontFamily').value;
+  const size  = document.getElementById('fontSize').value;
+  const total = cards.length;
+  const grid  = document.getElementById('cardGrid');
+
+  const pages = [];
+  for (let i = 0; i < cards.length; i += 4) pages.push(cards.slice(i, i+4));
+
+  grid.innerHTML = pages.map((page, pi) => {
+    const cardHTMLs = [];
+    for (let ci = 0; ci < 4; ci++) {
+      const card = page[ci];
+      const gn = pi*4 + ci + 1;
+      if (!card) {
+        cardHTMLs.push(`<div class="card-wrap card-empty"></div>`);
+      } else {
+        cardHTMLs.push(`
+<div class="card-wrap" id="${card.id}">
+  <div class="card-hdr">
+    <input class="card-title-input"
+      value="${escHtml(card.title)}"
+      placeholder="Card title…"
+      oninput="onTitleInput('${card.id}',this.value)"
+    >
+    <div class="card-acts">
+      <button class="c-btn" onclick="splitHere('${card.id}')" title="Split at cursor">✂</button>
+      <button class="c-btn" onclick="mergeNext('${card.id}')" title="Merge with next">⤵</button>
+      <button class="c-btn" onclick="addAfter('${card.id}')" title="Insert card after">+</button>
+      <button class="c-btn del" onclick="delCard('${card.id}')" title="Delete card">✕</button>
+    </div>
+    <span class="card-num-badge">#${gn}/${total}</span>
+  </div>
+  <textarea class="card-ta"
+    style="font-family:${font};font-size:${size}pt"
+    oninput="onBodyInput('${card.id}',this.value)"
+  >${escHtml(card.text)}</textarea>
+  <div class="card-foot">
+    <label class="foot-toggle">
+      <input type="checkbox" ${card.continued?'checked':''} onchange="onContCheck('${card.id}',this.checked)">
+      show "continued"
+    </label>
+    ${card.continued ? '<span class="foot-cont">▼ continued on next card</span>' : ''}
+  </div>
+  <!-- print-only continued label -->
+  ${card.continued ? '<span class="print-cont">▼ continued on next card</span>' : ''}
+</div>`);
+      }
+    }
+
+    const from = pi*4+1, to = Math.min((pi+1)*4, total);
+    return `
+<div class="pg-label"><span class="pg-badge">A4 page ${pi+1}</span> Cards ${from}–${to}</div>
+<div class="cards-row" data-page="${pi}">
+  ${cardHTMLs.join('')}
+  <!-- cut guides (print only) -->
+  <div class="cut-overlay">
+    <div class="cut-h"></div>
+    <div class="cut-v"></div>
+    <span class="cut-sci">✂</span>
+  </div>
+</div>`;
+  }).join('');
+
+  const pgs = pages.length;
+  document.getElementById('statsTxt').textContent = `${total} cards · ${pgs} A4 page${pgs!==1?'s':''}`;
+  document.getElementById('emptyState').style.display = total===0 ? 'block' : 'none';
+  scheduleSave();
+}
+
+// ── CARD EVENT HANDLERS ──────────────────────────────────────
+function onTitleInput(id, val) { const c=cards.find(c=>c.id===id); if(c) { c.title=val; scheduleSave(); } }
+function onBodyInput(id, val)  { const c=cards.find(c=>c.id===id); if(c) { c.text=val;  scheduleSave(); } }
+function onContCheck(id, val)  { const c=cards.find(c=>c.id===id); if(c){c.continued=val; reRender();} }
+
+// ── SYNC all textareas → state ────────────────────────────────
+function syncAll() {
+  document.querySelectorAll('.card-wrap[id]').forEach(el => {
+    const c = cards.find(c => c.id===el.id);
+    if (!c) return;
+    const ta = el.querySelector('textarea');
+    const ti = el.querySelector('.card-title-input');
+    if (ta) c.text  = ta.value;
+    if (ti) c.title = ti.value;
+  });
+}
+
+// ── CARD OPS ─────────────────────────────────────────────────
+function delCard(id) {
+  if (!confirm('Delete this card?')) return;
+  syncAll(); cards = cards.filter(c=>c.id!==id); reRender();
+}
+
+function splitHere(id) {
+  syncAll();
+  const el=document.getElementById(id);
+  const ta=el&&el.querySelector('textarea');
+  if (!ta) return;
+  const pos=ta.selectionStart, text=ta.value;
+  if (pos<=0||pos>=text.length) { alert('Place cursor where you want to split, then click ✂.'); return; }
+  const c = cards.find(c=>c.id===id);
+  const idx = cards.indexOf(c);
+  cards.splice(idx, 1,
+    { id:uid(), title:c.title, text:text.slice(0,pos).trim(), continued:true },
+    { id:uid(), title:c.title, text:text.slice(pos).trim(),   continued:c.continued }
+  );
+  reRender();
+}
+
+function mergeNext(id) {
+  syncAll();
+  const idx = cards.findIndex(c=>c.id===id);
+  if (idx<0||idx>=cards.length-1) { alert('No next card to merge.'); return; }
+  const merged = (cards[idx].text+'\n'+cards[idx+1].text).trim();
+  cards.splice(idx, 2, { id:uid(), title:cards[idx].title, text:merged, continued:cards[idx+1].continued });
+  reRender();
+}
+
+function addAfter(id) {
+  syncAll();
+  const idx = cards.findIndex(c=>c.id===id);
+  const prev = cards[idx];
+  cards.splice(idx+1, 0, { id:uid(), title:prev.title, text:'', continued:prev.continued });
+  reRender();
+  setTimeout(() => {
+    const nid = cards[idx+1]?.id;
+    if (nid) document.getElementById(nid)?.querySelector('textarea')?.focus();
+  }, 30);
+}
+
+function addBlankCard() {
+  syncAll(); cards.push({ id:uid(), title:'', text:'', continued:false }); reRender();
+  setTimeout(() => { const all=document.querySelectorAll('.card-ta'); all[all.length-1]?.focus(); }, 30);
+}
+
+function doReSplit() {
+  syncAll();
+  const allText = cards.map(c=>(c.title?c.title+'\n':'')+c.text).join('\n');
+  const lines = allText.split('\n').filter(l=>l.trim());
+  const n = parseInt(document.getElementById('linesPerCard').value)||16;
+  cards = autoSplit(lines, n);
+  reRender();
+}
+
+function startFresh() {
+  if (!confirm('Clear all cards and start with a blank slate?')) return;
+  cards = [{ id:uid(), title:'', text:'', continued:false }];
+  localStorage.removeItem('cue_card_state');
+  reRender();
+  setTimeout(()=>document.querySelector('.card-ta')?.focus(), 30);
+}
+
+// ── AUTO-SAVE ────────────────────────────────────────────────
+let _saveTimer;
+function scheduleSave() {
+  clearTimeout(_saveTimer);
+  _saveTimer = setTimeout(() => {
+    try {
+      const state = {
+        cards,
+        settings: {
+          fontFamily:   document.getElementById('fontFamily').value,
+          fontSize:     document.getElementById('fontSize').value,
+          linesPerCard: document.getElementById('linesPerCard').value,
+        },
+        savedAt: new Date().toISOString()
+      };
+      localStorage.setItem('cue_card_state', JSON.stringify(state));
+    } catch(e) {}
+  }, 1200);
+}
+
+// ── SAVE JSON ────────────────────────────────────────────────
+function saveJSON() {
+  syncAll();
+  const state = {
+    version: 1, cards,
+    settings: {
+      fontFamily:   document.getElementById('fontFamily').value,
+      fontSize:     document.getElementById('fontSize').value,
+      linesPerCard: document.getElementById('linesPerCard').value,
+    },
+    savedAt: new Date().toISOString()
+  };
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url; a.download = 'cue_cards_' + new Date().toISOString().slice(0,10) + '.json';
+  a.click(); URL.revokeObjectURL(url);
+  showToast('\u{1F4BE} Saved to file');
+}
+
+// ── LOAD JSON ────────────────────────────────────────────────
+function loadJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const s = JSON.parse(e.target.result);
+      if (!Array.isArray(s.cards)) throw new Error('Invalid format');
+      cards = s.cards;
+      if (s.settings) {
+        const ff = document.getElementById('fontFamily');
+        const fs = document.getElementById('fontSize');
+        const lp = document.getElementById('linesPerCard');
+        if (s.settings.fontFamily)   ff.value = s.settings.fontFamily;
+        if (s.settings.fontSize)     fs.value = s.settings.fontSize;
+        if (s.settings.linesPerCard) lp.value = s.settings.linesPerCard;
+      }
+      reRender();
+      showToast('\u{1F4C2} Session loaded \u2014 ' + cards.length + ' cards');
+    } catch(err) { alert('Could not load file: ' + err.message); }
+    event.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+// ── PRINT ────────────────────────────────────────────────────
+function doPrint() { syncAll(); reRender(); setTimeout(()=>window.print(), 80); }
+
+// ── DOCX IMPORT ──────────────────────────────────────────────
+async function loadDocx(file) {
+  try {
+    const buf = await file.arrayBuffer();
+    const res = await mammoth.extractRawText({ arrayBuffer: buf });
+    initFromLines(res.value.split('\n').filter(l=>l.trim()));
+    showToast('\u{1F4C4} Script imported \u2014 ' + cards.length + ' cards');
+  } catch(e) { alert('Could not read .docx: ' + e.message); }
+}
+function handleFile(ev) { const f=ev.target.files[0]; if(f) loadDocx(f); }
+function handleDragOver(ev) { ev.preventDefault(); document.getElementById('dropZone').classList.add('drag-over'); }
+function handleDragLeave()  { document.getElementById('dropZone').classList.remove('drag-over'); }
+function handleDrop(ev) {
+  ev.preventDefault(); document.getElementById('dropZone').classList.remove('drag-over');
+  const f = ev.dataTransfer.files[0];
+  if (f && (f.name.endsWith('.docx') || f.type.includes('officedocument'))) loadDocx(f);
+  else alert('Please drop a .docx file.');
+}
+
+// ── WARN ON LEAVE ────────────────────────────────────────────
+window.addEventListener('beforeunload', (e) => {
+  const hasContent = cards.some(c => c.text.trim() || c.title.trim());
+  if (hasContent) { e.preventDefault(); e.returnValue = ''; }
+});
+
+// ── TOAST ────────────────────────────────────────────────────
+function showToast(msg, warn) {
+  const t = document.createElement('div');
+  t.className = 'toast' + (warn ? ' warn' : '');
+  t.textContent = msg;
+  document.body.appendChild(t);
+  requestAnimationFrame(() => { requestAnimationFrame(() => t.classList.add('show')); });
+  setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, 3000);
+}
+
+// ── UTILS ────────────────────────────────────────────────────
+function escHtml(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>

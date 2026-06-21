@@ -1,0 +1,4 @@
+*.docx
+ref_python.py
+.DS_Store
+Thumbs.db
